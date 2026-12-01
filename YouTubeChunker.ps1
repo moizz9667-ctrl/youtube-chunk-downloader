@@ -449,34 +449,37 @@ $script:allIntervals = @()
 $script:folderPath   = ""
 $script:running      = $false
 
-function UI($action){ $form.Invoke([Action]$action) }
-
 function AddLog($msg){
-    UI { $logBox.AppendText("> $msg`n"); $logBox.ScrollToCaret() }
+    $txt = "> $msg`n"
+    $lb = $logBox
+    [void]$form.BeginInvoke([Action]{ $lb.AppendText($txt); $lb.ScrollToCaret() })
 }
 
 function SetProg($pct,$label){
-    UI {
-        $safe=[Math]::Min([Math]::Max($pct,0),100)
-        $w=[int]($safe/100*646)
-        $progFill.Width=$w
-        $pctLbl.Text="$pct%"
-        $phaseLbl.Text=$label
-        $statusLbl.Text="  $label"
-    }
+    $safe=[Math]::Min([Math]::Max($pct,0),100)
+    $fw=[int]($safe/100*646)
+    $p=$pct; $l=$label
+    $pf=$progFill; $pl=$pctLbl; $ph=$phaseLbl; $sl=$statusLbl
+    [void]$form.BeginInvoke([Action]{
+        $pf.Width=$fw
+        $pl.Text="$p%"
+        $ph.Text=$l
+        $sl.Text="  $l"
+    })
 }
 
 function AddHistItem($idx,$interval,$fname,$sizeMB){
-    UI {
-        $itemTxt=" " + $idx.ToString()
-        $item=New-Object System.Windows.Forms.ListViewItem -ArgumentList $itemTxt
-        $item.SubItems.Add($interval)|Out-Null
-        $item.SubItems.Add($fname)|Out-Null
-        $item.SubItems.Add("${sizeMB} MB")|Out-Null
-        $item.ForeColor=$c.FG
-        $histList.Items.Add($item)|Out-Null
-        $histCountLbl.Text="$($histList.Items.Count) files"
-    }
+    $xi=$idx; $xiv=$interval; $xf=$fname; $xmb=$sizeMB
+    $hl=$histList; $hc=$histCountLbl; $fg=$c.FG
+    [void]$form.BeginInvoke([Action]{
+        $it=New-Object System.Windows.Forms.ListViewItem -ArgumentList (" "+$xi.ToString())
+        $it.SubItems.Add($xiv)|Out-Null
+        $it.SubItems.Add($xf)|Out-Null
+        $it.SubItems.Add("$xmb MB")|Out-Null
+        $it.ForeColor=$fg
+        $hl.Items.Add($it)|Out-Null
+        $hc.Text="$($hl.Items.Count) files"
+    })
 }
 
 function Build-Intervals($duration,$chunkSec){
@@ -531,19 +534,19 @@ $btnFetch.Add_Click({
             $dM=[int][Math]::Floor($dur/60); $dS=[int]($dur%60)
             $estMB=[Math]::Round($dur/60*8,0)
 
-            UI {
-                $vidTitleLbl.Text=$info.title
-                $vidMetaLbl.Text="Duration: ${dM}m ${dS}s   |   Chunks: $($intervals.Count)   |   Est. Size: ~${estMB} MB"
-                $infoBorder.Visible=$true
-                $progBorder.Visible=$true
-                $btnStart.Enabled=$true
-                $btnDlSelected.Enabled=$true
-                $ivChecklist.Items.Clear()
-                foreach($iv in $intervals){
-                    $ivChecklist.Items.Add($iv.Label,$true)|Out-Null
-                }
-                $ivSelLbl.Text="$($intervals.Count) intervals selected"
-            }
+            $xt=$info.title
+            $xmeta="Duration: ${dM}m ${dS}s   |   Chunks: $($intervals.Count)   |   Est. Size: ~${estMB} MB"
+            $xivs=$intervals; $xivlbl="$($intervals.Count) intervals selected"
+            $vt=$vidTitleLbl; $vm=$vidMetaLbl; $ib=$infoBorder; $pb=$progBorder
+            $bs=$btnStart; $bd=$btnDlSelected; $icl=$ivChecklist; $isl=$ivSelLbl
+            [void]$form.BeginInvoke([Action]{
+                $vt.Text=$xt; $vm.Text=$xmeta
+                $ib.Visible=$true; $pb.Visible=$true
+                $bs.Enabled=$true; $bd.Enabled=$true
+                $icl.Items.Clear()
+                foreach($iv in $xivs){ $icl.Items.Add($iv.Label,$true)|Out-Null }
+                $isl.Text=$xivlbl
+            })
             SetProg 100 "Video info ready - download shuru karo!"
             AddLog "Title: $($info.title)"
             AddLog "Duration: ${dM}m ${dS}s  |  $($intervals.Count) chunks of ${chunkMin}min"
@@ -552,7 +555,8 @@ $btnFetch.Add_Click({
             SetProg 0 "Error hua!"
         } finally {
             $script:running=$false
-            UI { $btnFetch.Enabled=$true; $statusLbl.Text="  Ready" }
+            $bf=$btnFetch; $sl=$statusLbl
+            [void]$form.BeginInvoke([Action]{ $bf.Enabled=$true; $sl.Text="  Ready" })
         }
     })
     $t.IsBackground=$true; $t.Start()
@@ -560,7 +564,8 @@ $btnFetch.Add_Click({
 
 $ivChecklist.Add_ItemCheck({
     Start-Sleep -Milliseconds 50
-    UI { $ivSelLbl.Text="$($ivChecklist.CheckedItems.Count) intervals selected" }
+    $isl=$ivSelLbl; $icl=$ivChecklist
+    [void]$form.BeginInvoke([Action]{ $isl.Text="$($icl.CheckedItems.Count) intervals selected" })
 })
 
 $btnSelAll.Add_Click({
@@ -654,12 +659,14 @@ function Start-DownloadJob($selectedIndices){
             SetProg 100 "Complete! $tot chunks ready."
             AddLog "Sab chunks ban gaye!"
             AddLog "Folder: $dlDir"
-            UI { $btnOpenFolder.Visible=$true; $statusLbl.Text="  Complete - $tot chunks downloaded" }
+            $bof=$btnOpenFolder; $sl=$statusLbl; $xt=$tot
+            [void]$form.BeginInvoke([Action]{ $bof.Visible=$true; $sl.Text="  Complete - $xt chunks downloaded" })
         } catch {
             AddLog "Error: $_"; SetProg 0 "Error hua!"
         } finally {
             $script:running=$false
-            UI { $btnStart.Enabled=$true; $btnFetch.Enabled=$true; $btnDlSelected.Enabled=$true }
+            $bs=$btnStart; $bf=$btnFetch; $bd=$btnDlSelected
+            [void]$form.BeginInvoke([Action]{ $bs.Enabled=$true; $bf.Enabled=$true; $bd.Enabled=$true })
         }
     })
     $t.IsBackground=$true; $t.Start()
