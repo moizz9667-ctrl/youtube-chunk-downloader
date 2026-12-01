@@ -452,7 +452,7 @@ $script:running      = $false
 function AddLog($msg){
     $txt = "> $msg`n"
     $lb = $logBox
-    [void]$form.BeginInvoke([Action]{ $lb.AppendText($txt); $lb.ScrollToCaret() })
+    [void]$form.BeginInvoke([Action]{ $lb.AppendText($txt); $lb.ScrollToCaret() }.GetNewClosure())
 }
 
 function SetProg($pct,$label){
@@ -465,7 +465,7 @@ function SetProg($pct,$label){
         $pl.Text="$p%"
         $ph.Text=$l
         $sl.Text="  $l"
-    })
+    }.GetNewClosure())
 }
 
 function AddHistItem($idx,$interval,$fname,$sizeMB){
@@ -479,7 +479,7 @@ function AddHistItem($idx,$interval,$fname,$sizeMB){
         $it.ForeColor=$fg
         $hl.Items.Add($it)|Out-Null
         $hc.Text="$($hl.Items.Count) files"
-    })
+    }.GetNewClosure())
 }
 
 function Build-Intervals($duration,$chunkSec){
@@ -496,10 +496,10 @@ function Build-Intervals($duration,$chunkSec){
     return $list
 }
 
-function Download-Chunk($interval,$tmpFile,$dlDir){
+function Download-Chunk($interval,$tmpFile,$dlDir,$ffmpegExe=$FFMPEG){
     $fname="part_{0:D2}_{1:D2}m{2:D2}s_to_{3:D2}m{4:D2}s.mp4" -f $interval.Index,$interval.SM,$interval.SS,$interval.EM,$interval.ES
     $out="$dlDir\$fname"
-    &$FFMPEG -y -ss $interval.Start -i $tmpFile -t ($interval.End-$interval.Start) -c copy $out 2>&1|Out-Null
+    &$ffmpegExe -y -ss $interval.Start -i $tmpFile -t ($interval.End-$interval.Start) -c copy $out 2>&1|Out-Null
     $sizeMB=0
     if(Test-Path $out){ $sizeMB=[Math]::Round((Get-Item $out).Length/1MB,1) }
     return @{Name=$fname;Path=$out;SizeMB=$sizeMB}
@@ -583,7 +583,7 @@ $btnFetch.Add_Click({
                 $xICL.Items.Clear()
                 foreach($iv in $xivs){ $xICL.Items.Add($iv.Label,$true)|Out-Null }
                 $xISL.Text=$xivlbl
-            })
+            }.GetNewClosure())
             SetProg 100 "Ready! Start Download click karo."
             AddLog "Title: $($info.title)"
             AddLog "Duration: ${dM}m ${dS}s  |  $($intervals.Count) chunks of ${chunkMin}min"
@@ -592,7 +592,7 @@ $btnFetch.Add_Click({
             SetProg 0 "Error hua - console mein dekho"
         } finally {
             $script:running=$false
-            [void]$xForm.BeginInvoke([Action]{ $xBF.Enabled=$true; $xSL.Text="  Ready" })
+            [void]$xForm.BeginInvoke([Action]{ $xBF.Enabled=$true; $xSL.Text="  Ready" }.GetNewClosure())
         }
     })
     $t.IsBackground=$true; $t.Start()
@@ -601,7 +601,7 @@ $btnFetch.Add_Click({
 $ivChecklist.Add_ItemCheck({
     Start-Sleep -Milliseconds 50
     $isl=$ivSelLbl; $icl=$ivChecklist
-    [void]$form.BeginInvoke([Action]{ $isl.Text="$($icl.CheckedItems.Count) intervals selected" })
+    [void]$form.BeginInvoke([Action]{ $isl.Text="$($icl.CheckedItems.Count) intervals selected" }.GetNewClosure())
 })
 
 $btnSelAll.Add_Click({
@@ -697,14 +697,13 @@ function Start-DownloadJob($selectedIndices){
             SetProg 100 "Complete! $tot chunks ready."
             AddLog "Sab chunks ban gaye!"
             AddLog "Folder: $dlDir"
-            $bof=$btnOpenFolder; $sl=$statusLbl; $xt=$tot
-            [void]$form.BeginInvoke([Action]{ $bof.Visible=$true; $sl.Text="  Complete - $xt chunks downloaded" })
+            $bof=$xBOF; $sl=$xSL2; $xt=$tot
+            [void]$xForm2.BeginInvoke([Action]{ $bof.Visible=$true; $sl.Text="  Complete - $xt chunks downloaded" }.GetNewClosure())
         } catch {
             AddLog "Error: $_"; SetProg 0 "Error hua!"
         } finally {
             $script:running=$false
-            $bs=$btnStart; $bf=$btnFetch; $bd=$btnDlSelected
-            [void]$form.BeginInvoke([Action]{ $bs.Enabled=$true; $bf.Enabled=$true; $bd.Enabled=$true })
+            [void]$xForm2.BeginInvoke([Action]{ $xBS2.Enabled=$true; $xBF2.Enabled=$true; $xBD2.Enabled=$true }.GetNewClosure())
         }
     })
     $t.IsBackground=$true; $t.Start()
