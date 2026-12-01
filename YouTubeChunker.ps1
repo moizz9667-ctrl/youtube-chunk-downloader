@@ -508,26 +508,65 @@ function Download-Chunk($interval,$tmpFile,$dlDir){
 # ════════════ FETCH VIDEO INFO ════════════════════════════════
 $btnFetch.Add_Click({
     if($script:running){ return }
-    $url=$urlBox.Text.Trim()
-    if($url-eq"https://www.youtube.com/watch?v=..."-or$url-eq""){
+    $fetchUrl=$urlBox.Text.Trim()
+    if($fetchUrl-eq"https://www.youtube.com/watch?v=..."-or$fetchUrl-eq""){
         [System.Windows.Forms.MessageBox]::Show("Pehle YouTube URL dalo!","URL Missing","OK","Warning")|Out-Null
         return
     }
+    $fetchChunkIdx=$chunkCombo.SelectedIndex
     $script:running=$true
     $btnFetch.Enabled=$false; $btnStart.Enabled=$false
     $infoBorder.Visible=$false; $progBorder.Visible=$true
-    $logBox.Clear(); SetProg 0 "Video info le raha hoon..."
+    $logBox.Clear(); SetProg 0 "Shuru ho raha hai..."
+
+    $xYTDLP=$YTDLP; $xFFMPEG=$FFMPEG; $xFFPROBE=$FFPROBE; $xTOOLS=$TOOLS
+    $xForm=$form; $xVT=$vidTitleLbl; $xVM=$vidMetaLbl
+    $xIB=$infoBorder; $xPB=$progBorder; $xBS=$btnStart; $xBD=$btnDlSelected
+    $xICL=$ivChecklist; $xISL=$ivSelLbl; $xBF=$btnFetch; $xSL=$statusLbl
 
     $t=[System.Threading.Thread]::new({
         try{
-            Ensure-Tools { param($m) AddLog $m }
-            AddLog "Video fetch ho rahi hai..."
-            $json=&$YTDLP --dump-json --no-playlist $url 2>&1
-            $info=$json|ConvertFrom-Json
+            # Check / download tools
+            if(-not(Test-Path $xYTDLP)){
+                AddLog "yt-dlp download ho raha hai (pehli baar)..."
+                SetProg 5 "yt-dlp download ho rahi hai..."
+                $wc=New-Object System.Net.WebClient
+                $wc.Headers.Add("User-Agent","Mozilla/5.0")
+                $wc.DownloadFile("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe",$xYTDLP)
+                AddLog "yt-dlp ready!"
+            }
+            if(-not(Test-Path $xFFMPEG)){
+                AddLog "ffmpeg download ho raha hai (~50MB, sirf ek baar)..."
+                SetProg 10 "ffmpeg download ho rahi hai..."
+                $wc2=New-Object System.Net.WebClient
+                $wc2.Headers.Add("User-Agent","Mozilla/5.0")
+                $zip="$xTOOLS\ff.zip"
+                $wc2.DownloadFile("https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip",$zip)
+                AddLog "ffmpeg extract ho raha hai..."
+                Expand-Archive -Path $zip -DestinationPath $xTOOLS -Force
+                $ff=Get-ChildItem $xTOOLS -Recurse -Filter "ffmpeg.exe"|Select-Object -First 1
+                $fp=Get-ChildItem $xTOOLS -Recurse -Filter "ffprobe.exe"|Select-Object -First 1
+                Copy-Item $ff.FullName $xFFMPEG -Force
+                Copy-Item $fp.FullName $xFFPROBE -Force
+                Remove-Item $zip -Force
+                AddLog "ffmpeg ready!"
+            }
+
+            AddLog "Video info fetch ho rahi hai..."
+            SetProg 20 "YouTube se video info le raha hoon..."
+            $rawOut=&$xYTDLP --dump-json --no-playlist --no-warnings $fetchUrl 2>&1
+            # Find the JSON line (starts with {)
+            $jsonLine=$rawOut | Where-Object { "$_".TrimStart().StartsWith("{") } | Select-Object -Last 1
+            if(-not $jsonLine){
+                AddLog "yt-dlp output:"
+                $rawOut | ForEach-Object { AddLog "  $_" }
+                throw "Video info nahi mili. URL check karo."
+            }
+            $info=$jsonLine|ConvertFrom-Json
             $script:videoInfo=$info
             $dur=$info.duration
             $chunkMap=@{0=1;1=2;2=3;3=5;4=10;5=15;6=20;7=30}
-            $chunkMin=$chunkMap[$chunkCombo.SelectedIndex]
+            $chunkMin=$chunkMap[$fetchChunkIdx]
             $chunkSec=$chunkMin*60
             $intervals=Build-Intervals $dur $chunkSec
             $script:allIntervals=$intervals
@@ -535,28 +574,25 @@ $btnFetch.Add_Click({
             $estMB=[Math]::Round($dur/60*8,0)
 
             $xt=$info.title
-            $xmeta="Duration: ${dM}m ${dS}s   |   Chunks: $($intervals.Count)   |   Est. Size: ~${estMB} MB"
+            $xmeta="Duration: ${dM}m ${dS}s   |   Chunks: $($intervals.Count)   |   Est: ~${estMB} MB"
             $xivs=$intervals; $xivlbl="$($intervals.Count) intervals selected"
-            $vt=$vidTitleLbl; $vm=$vidMetaLbl; $ib=$infoBorder; $pb=$progBorder
-            $bs=$btnStart; $bd=$btnDlSelected; $icl=$ivChecklist; $isl=$ivSelLbl
-            [void]$form.BeginInvoke([Action]{
-                $vt.Text=$xt; $vm.Text=$xmeta
-                $ib.Visible=$true; $pb.Visible=$true
-                $bs.Enabled=$true; $bd.Enabled=$true
-                $icl.Items.Clear()
-                foreach($iv in $xivs){ $icl.Items.Add($iv.Label,$true)|Out-Null }
-                $isl.Text=$xivlbl
+            [void]$xForm.BeginInvoke([Action]{
+                $xVT.Text=$xt; $xVM.Text=$xmeta
+                $xIB.Visible=$true; $xPB.Visible=$true
+                $xBS.Enabled=$true; $xBD.Enabled=$true
+                $xICL.Items.Clear()
+                foreach($iv in $xivs){ $xICL.Items.Add($iv.Label,$true)|Out-Null }
+                $xISL.Text=$xivlbl
             })
-            SetProg 100 "Video info ready - download shuru karo!"
+            SetProg 100 "Ready! Start Download click karo."
             AddLog "Title: $($info.title)"
             AddLog "Duration: ${dM}m ${dS}s  |  $($intervals.Count) chunks of ${chunkMin}min"
         } catch {
-            AddLog "Error: $_"
-            SetProg 0 "Error hua!"
+            AddLog "ERROR: $_"
+            SetProg 0 "Error hua - console mein dekho"
         } finally {
             $script:running=$false
-            $bf=$btnFetch; $sl=$statusLbl
-            [void]$form.BeginInvoke([Action]{ $bf.Enabled=$true; $sl.Text="  Ready" })
+            [void]$xForm.BeginInvoke([Action]{ $xBF.Enabled=$true; $xSL.Text="  Ready" })
         }
     })
     $t.IsBackground=$true; $t.Start()
@@ -591,9 +627,11 @@ function Start-DownloadJob($selectedIndices){
 
     $capturedInfo=$script:videoInfo
     $capturedIntervals=$script:allIntervals
-    $capturedQual=0
-    UI { $capturedQual=$qualCombo.SelectedIndex }
+    $capturedQual=$qualCombo.SelectedIndex
     $capturedSelected=$selectedIndices
+    $xYTDLP2=$YTDLP; $xFFMPEG2=$FFMPEG; $xForm2=$form
+    $xBOF=$btnOpenFolder; $xSL2=$statusLbl
+    $xBS2=$btnStart; $xBF2=$btnFetch; $xBD2=$btnDlSelected
 
     $t=[System.Threading.Thread]::new({
         try{
@@ -620,7 +658,7 @@ function Start-DownloadJob($selectedIndices){
             SetProg 5 "Video download ho rahi hai..."
             AddLog "Full video download ho rahi hai..."
             $tmpFile="$dlDir\_temp_full.mp4"
-            &$YTDLP -f $fmt --merge-output-format mp4 -o $tmpFile --no-playlist --newline $url 2>&1 | ForEach-Object {
+            &$xYTDLP2 -f $fmt --merge-output-format mp4 -o $tmpFile --no-playlist --newline $url 2>&1 | ForEach-Object {
                 $line="$_"
                 if($line -match "(\d+\.?\d*)%"){
                     $pct=[int]([double]$Matches[1]/2)
@@ -644,7 +682,7 @@ function Start-DownloadJob($selectedIndices){
             $done=0
             foreach($iv in $toDownload){
                 AddLog "Part $($iv.Index): cutting..."
-                $r=Download-Chunk $iv $tmpFile $dlDir
+                $r=Download-Chunk $iv $tmpFile $dlDir $xFFMPEG2
                 $done++
                 $pct=50+[int]($done/$tot*50)
                 SetProg $pct "Part $done of $tot complete"
