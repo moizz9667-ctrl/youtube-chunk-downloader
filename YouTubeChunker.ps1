@@ -1,44 +1,52 @@
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
-# ── TOOLS PATH ───────────────────────────────────────────
 $TOOLS   = "$PSScriptRoot\tools"
 $YTDLP   = "$TOOLS\yt-dlp.exe"
 $FFMPEG  = "$TOOLS\ffmpeg.exe"
 $FFPROBE = "$TOOLS\ffprobe.exe"
 New-Item -ItemType Directory -Force -Path $TOOLS | Out-Null
 
-# ── COLORS ───────────────────────────────────────────────
+# COLORS - Modern dark theme
 $c = @{
-    BG       = [System.Drawing.Color]::FromArgb(13,13,18)
-    Surface  = [System.Drawing.Color]::FromArgb(22,22,32)
-    Surface2 = [System.Drawing.Color]::FromArgb(30,30,44)
-    Surface3 = [System.Drawing.Color]::FromArgb(38,38,55)
-    Border   = [System.Drawing.Color]::FromArgb(50,50,72)
-    Accent   = [System.Drawing.Color]::FromArgb(220,50,50)
-    AccentDk = [System.Drawing.Color]::FromArgb(170,30,30)
-    Green    = [System.Drawing.Color]::FromArgb(34,197,94)
-    Blue     = [System.Drawing.Color]::FromArgb(59,130,246)
-    Yellow   = [System.Drawing.Color]::FromArgb(234,179,8)
-    FG       = [System.Drawing.Color]::FromArgb(230,230,242)
-    Muted    = [System.Drawing.Color]::FromArgb(100,100,135)
+    BG       = [System.Drawing.Color]::FromArgb(10,10,15)
+    Nav      = [System.Drawing.Color]::FromArgb(14,14,20)
+    Surface  = [System.Drawing.Color]::FromArgb(20,20,30)
+    Surface2 = [System.Drawing.Color]::FromArgb(26,26,38)
+    Surface3 = [System.Drawing.Color]::FromArgb(32,32,48)
+    Border   = [System.Drawing.Color]::FromArgb(45,45,65)
+    BorderHi = [System.Drawing.Color]::FromArgb(80,80,120)
+    Accent   = [System.Drawing.Color]::FromArgb(99,102,241)
+    AccentDk = [System.Drawing.Color]::FromArgb(67,70,200)
+    AccentLt = [System.Drawing.Color]::FromArgb(129,140,248)
+    Green    = [System.Drawing.Color]::FromArgb(16,185,129)
+    GreenDk  = [System.Drawing.Color]::FromArgb(5,140,95)
+    Red      = [System.Drawing.Color]::FromArgb(239,68,68)
+    Yellow   = [System.Drawing.Color]::FromArgb(245,158,11)
+    FG       = [System.Drawing.Color]::FromArgb(236,236,250)
+    FG2      = [System.Drawing.Color]::FromArgb(180,180,210)
+    Muted    = [System.Drawing.Color]::FromArgb(100,100,140)
+    Muted2   = [System.Drawing.Color]::FromArgb(65,65,95)
     White    = [System.Drawing.Color]::White
+    HDR      = [System.Drawing.Color]::FromArgb(8,8,12)
 }
 
-# ── FONTS ────────────────────────────────────────────────
+# FONTS
 $F = @{
     Tiny    = New-Object System.Drawing.Font("Segoe UI", 8)
     Small   = New-Object System.Drawing.Font("Segoe UI", 9)
     Normal  = New-Object System.Drawing.Font("Segoe UI", 10)
     Medium  = New-Object System.Drawing.Font("Segoe UI", 11)
     Large   = New-Object System.Drawing.Font("Segoe UI", 13, [System.Drawing.FontStyle]::Bold)
-    Title   = New-Object System.Drawing.Font("Segoe UI", 17, [System.Drawing.FontStyle]::Bold)
+    Title   = New-Object System.Drawing.Font("Segoe UI", 16, [System.Drawing.FontStyle]::Bold)
+    H1      = New-Object System.Drawing.Font("Segoe UI", 20, [System.Drawing.FontStyle]::Bold)
     SmBold  = New-Object System.Drawing.Font("Segoe UI",  9, [System.Drawing.FontStyle]::Bold)
+    MdBold  = New-Object System.Drawing.Font("Segoe UI", 10, [System.Drawing.FontStyle]::Bold)
     Mono    = New-Object System.Drawing.Font("Consolas",  9)
 }
 
-# ── HELPERS ──────────────────────────────────────────────
-function MakeLabel($txt,$x,$y,$w,$h,$font=$F.Normal,$fg=$c.FG,$bg=[System.Drawing.Color]::Transparent){
+# HELPERS
+function Lbl($txt,$x,$y,$w,$h,$font=$F.Normal,$fg=$c.FG,$bg=[System.Drawing.Color]::Transparent){
     $l=New-Object System.Windows.Forms.Label
     $l.Text=$txt; $l.Location=New-Object System.Drawing.Point($x,$y)
     $l.Size=New-Object System.Drawing.Size($w,$h)
@@ -46,36 +54,37 @@ function MakeLabel($txt,$x,$y,$w,$h,$font=$F.Normal,$fg=$c.FG,$bg=[System.Drawin
     return $l
 }
 
-function MakePanel($x,$y,$w,$h,$bg=$c.Surface){
+function Pnl($x,$y,$w,$h,$bg=$c.Surface){
     $p=New-Object System.Windows.Forms.Panel
     $p.Location=New-Object System.Drawing.Point($x,$y)
     $p.Size=New-Object System.Drawing.Size($w,$h)
     $p.BackColor=$bg; return $p
 }
 
-function MakeButton($txt,$x,$y,$w,$h,$fg=$c.White,$bg=$c.Accent,$font=$F.SmBold){
+function Btn($txt,$x,$y,$w,$h,$fg=$c.White,$bg=$c.Accent,$font=$F.SmBold){
     $b=New-Object System.Windows.Forms.Button
     $b.Text=$txt; $b.Location=New-Object System.Drawing.Point($x,$y)
     $b.Size=New-Object System.Drawing.Size($w,$h)
     $b.FlatStyle=[System.Windows.Forms.FlatStyle]::Flat
-    $b.FlatAppearance.BorderSize=0; $b.FlatAppearance.MouseOverBackColor=$c.AccentDk
+    $b.FlatAppearance.BorderSize=0
+    $b.FlatAppearance.MouseOverBackColor=$c.AccentDk
     $b.BackColor=$bg; $b.ForeColor=$fg; $b.Font=$font
     $b.Cursor=[System.Windows.Forms.Cursors]::Hand; return $b
 }
 
-function MakeTextBox($x,$y,$w,$h,$hint=""){
+function TxtBox($x,$y,$w,$h,$hint=""){
     $t=New-Object System.Windows.Forms.TextBox
     $t.Location=New-Object System.Drawing.Point($x,$y)
     $t.Size=New-Object System.Drawing.Size($w,$h)
     $t.BackColor=$c.Surface3; $t.ForeColor=$c.Muted
-    $t.Font=$F.Medium; $t.BorderStyle=[System.Windows.Forms.BorderStyle]::None
+    $t.Font=$F.Normal; $t.BorderStyle=[System.Windows.Forms.BorderStyle]::None
     if($hint){ $t.Text=$hint }
     $t.Add_Enter({ if($this.ForeColor -eq $c.Muted){ $this.Text=""; $this.ForeColor=$c.FG } })
     $t.Add_Leave({ if($this.Text -eq ""){ $this.Text=$hint; $this.ForeColor=$c.Muted } })
     return $t
 }
 
-function MakeCombo($x,$y,$w,$h,$items){
+function Combo($x,$y,$w,$h,$items){
     $cb=New-Object System.Windows.Forms.ComboBox
     $cb.Location=New-Object System.Drawing.Point($x,$y)
     $cb.Size=New-Object System.Drawing.Size($w,$h)
@@ -86,213 +95,316 @@ function MakeCombo($x,$y,$w,$h,$items){
     return $cb
 }
 
-function MakeSep($x,$y,$w,$parent){
-    $s=MakePanel $x $y $w 1 $c.Border; $parent.Controls.Add($s)
+# Card with border effect
+function Card($x,$y,$w,$h){
+    $border=Pnl $x $y $w $h $c.Border
+    $inner=Pnl 1 1 ($w-2) ($h-2) $c.Surface
+    $border.Controls.Add($inner)
+    return $border,$inner
 }
 
-# ═══════════════════ MAIN FORM ═══════════════════════════
+# ════════════════ MAIN FORM ══════════════════════════════════
 $form=New-Object System.Windows.Forms.Form
 $form.Text="YouTube Chunk Downloader"
-$form.Size=New-Object System.Drawing.Size(880,660)
-$form.MinimumSize=New-Object System.Drawing.Size(880,660)
-$form.BackColor=$c.BG; $form.ForeColor=$c.FG; $form.Font=$F.Normal
+$form.Size=New-Object System.Drawing.Size(960,680)
+$form.MinimumSize=New-Object System.Drawing.Size(960,680)
+$form.BackColor=$c.BG
+$form.ForeColor=$c.FG
+$form.Font=$F.Normal
 $form.StartPosition=[System.Windows.Forms.FormStartPosition]::CenterScreen
+$form.FormBorderStyle=[System.Windows.Forms.FormBorderStyle]::FixedSingle
+$form.MaximizeBox=$false
 
-# Top accent bar
-$bar=MakePanel 0 0 880 3 $c.Accent; $form.Controls.Add($bar)
+# Top gradient bar (3px accent stripe)
+$topBar=Pnl 0 0 960 3 $c.Accent
+$form.Controls.Add($topBar)
 
-# ── HEADER ───────────────────────────────────────────────
-$hdr=MakePanel 0 3 880 60 ([System.Drawing.Color]::FromArgb(9,9,13))
-$hdr.Controls.Add((MakeLabel "  YouTube Chunk Downloader" 0 12 500 36 $F.Title $c.Accent))
-$hdr.Controls.Add((MakeLabel "v4.0 Pro  |  Windows Native" 500 22 360 20 $F.Tiny $c.Muted))
-MakeSep 0 59 880 $hdr
+# ── HEADER ───────────────────────────────────────────────────
+$hdr=Pnl 0 3 960 64 $c.HDR
 $form.Controls.Add($hdr)
 
-# ── SIDEBAR ──────────────────────────────────────────────
-$side=MakePanel 0 62 190 598 ([System.Drawing.Color]::FromArgb(9,9,14))
-MakeSep 189 0 1 598 $side
+$hdrAccent=Pnl 0 0 4 64 $c.Accent
+$hdr.Controls.Add($hdrAccent)
+
+$hdr.Controls.Add((Lbl "  YT Chunk Downloader" 12 8 420 30 $F.Title $c.FG))
+$hdr.Controls.Add((Lbl "  Professional YouTube Video Splitter" 12 38 420 20 $F.Small $c.Muted))
+
+$hdr.Controls.Add((Lbl "v5.0  |  Windows Native" 700 24 240 18 $F.Tiny $c.Muted2))
+
+$hdrLine=Pnl 0 63 960 1 $c.Border
+$form.Controls.Add($hdrLine)
+
+# ── SIDEBAR ──────────────────────────────────────────────────
+$side=Pnl 0 67 200 613 $c.Nav
 $form.Controls.Add($side)
 
-$navItems=@("  Download","  Intervals","  History","  About")
-$navBtns=@()
-$side.Controls.Add((MakeLabel "NAVIGATION" 16 20 160 14 $F.Tiny $c.Muted))
-for($i=0;$i-lt$navItems.Count;$i++){
-    $nb=MakeButton $navItems[$i] 0 (44+$i*46) 190 44 $c.Muted ([System.Drawing.Color]::FromArgb(9,9,14)) $F.Normal
-    $nb.TextAlign=[System.Drawing.ContentAlignment]::MiddleLeft
-    $nb.Padding=New-Object System.Windows.Forms.Padding(20,0,0,0)
-    $navBtns+=$nb; $side.Controls.Add($nb)
-}
-$side.Controls.Add((MakeLabel "  v4.0 Pro" 0 570 190 20 $F.Tiny $c.Muted))
+$sideRight=Pnl 199 67 1 613 $c.Border
+$form.Controls.Add($sideRight)
 
-# ── CONTENT ──────────────────────────────────────────────
-$cont=MakePanel 190 62 690 598 $c.BG
+# Nav section label
+$side.Controls.Add((Lbl "  MENU" 0 20 200 16 $F.Tiny $c.Muted2))
+
+# Nav items: label, icon-char
+$navData=@(
+    @{L="  Download";  Sub="Fetch & download video"},
+    @{L="  Intervals"; Sub="Choose specific chunks"},
+    @{L="  History";   Sub="Downloaded files"},
+    @{L="  About";     Sub="App information"}
+)
+$navBtns=@()
+for($i=0;$i-lt$navData.Count;$i++){
+    $nd=$navData[$i]
+    $nb=New-Object System.Windows.Forms.Button
+    $nb.Text=$nd.L
+    $nb.Location=New-Object System.Drawing.Point(0,(44+$i*58))
+    $nb.Size=New-Object System.Drawing.Size(199,56)
+    $nb.FlatStyle=[System.Windows.Forms.FlatStyle]::Flat
+    $nb.FlatAppearance.BorderSize=0
+    $nb.FlatAppearance.MouseOverBackColor=[System.Drawing.Color]::FromArgb(25,25,38)
+    $nb.BackColor=$c.Nav
+    $nb.ForeColor=$c.Muted
+    $nb.Font=$F.MdBold
+    $nb.TextAlign=[System.Drawing.ContentAlignment]::MiddleLeft
+    $nb.Padding=New-Object System.Windows.Forms.Padding(16,0,0,10)
+    $nb.Cursor=[System.Windows.Forms.Cursors]::Hand
+    # subtitle label
+    $sub=Lbl $nd.Sub 56 (44+$i*58+30) 150 14 $F.Tiny $c.Muted2
+    $sub.BackColor=$c.Nav
+    $navBtns+=$nb
+    $side.Controls.Add($nb)
+    $side.Controls.Add($sub)
+}
+
+# Version badge at bottom of sidebar
+$verPanel=Pnl 10 580 180 24 $c.Surface3
+$verPanel.Controls.Add((Lbl "  v5.0 Pro" 0 4 180 16 $F.Tiny $c.Muted))
+$side.Controls.Add($verPanel)
+
+# ── CONTENT AREA ─────────────────────────────────────────────
+$cont=Pnl 200 67 760 613 $c.BG
 $form.Controls.Add($cont)
 
-# ════════════ PAGE: DOWNLOAD ═════════════════════════════
-$pgDL=MakePanel 0 0 690 598 $c.BG
+# STATUS BAR
+$statusBar=Pnl 0 638 960 42 $c.HDR
+$statusBarTop=Pnl 0 0 960 1 $c.Border
+$statusBar.Controls.Add($statusBarTop)
+$statusLbl=Lbl "  Ready" 0 12 600 20 $F.Small $c.Muted
+$statusBar.Controls.Add($statusLbl)
+$statusRt=Lbl "Documents\YouTube_Chunks" 560 12 380 20 $F.Tiny $c.Muted2
+$statusRt.TextAlign=[System.Drawing.ContentAlignment]::MiddleRight
+$statusBar.Controls.Add($statusRt)
+$form.Controls.Add($statusBar)
 
-# Title
-$pgDL.Controls.Add((MakeLabel "Video Download" 24 24 400 36 $F.Title))
-$pgDL.Controls.Add((MakeLabel "YouTube link paste karo aur apni marzi ke chunks download karo" 24 60 640 18 $F.Small $c.Muted))
+# ════════════ PAGE: DOWNLOAD ══════════════════════════════════
+$pgDL=Pnl 0 0 760 613 $c.BG
 
-# Card 1: URL input
-$c1=MakePanel 20 88 650 110 $c.Surface
-$c1.Controls.Add((MakeLabel "VIDEO URL" 16 12 200 14 $F.Tiny $c.Muted))
-$urlBox=MakeTextBox 16 32 618 28 "https://www.youtube.com/watch?v=..."
-$c1.Controls.Add($urlBox)
-MakeSep 16 68 618 $c1
+# Page header
+$pgDL.Controls.Add((Lbl "Download" 28 24 400 32 $F.Title $c.FG))
+$pgDL.Controls.Add((Lbl "YouTube link paste karo, chunk size chunno, download karo" 28 58 680 18 $F.Small $c.Muted))
 
-$c1.Controls.Add((MakeLabel "CHUNK SIZE" 16 78 90 14 $F.Tiny $c.Muted))
-$chunkCombo=MakeCombo 110 74 160 28 @("1 Minute","2 Minutes","3 Minutes","5 Minutes","10 Minutes","15 Minutes","20 Minutes","30 Minutes")
+$dlDivider=Pnl 28 82 700 1 $c.Border
+$pgDL.Controls.Add($dlDivider)
+
+# ── URL CARD ─────────────────────────────────────────────────
+$urlBorder,$urlInner=Card 28 96 700 130
+$pgDL.Controls.Add($urlBorder)
+
+$urlInner.Controls.Add((Lbl "  VIDEO URL" 16 14 200 14 $F.Tiny $c.Muted))
+
+$urlWrap=Pnl 16 34 666 36 $c.Surface3
+$urlInner.Controls.Add($urlWrap)
+$urlBox=TxtBox 10 8 646 22 "https://www.youtube.com/watch?v=..."
+$urlWrap.Controls.Add($urlBox)
+
+$urlInner.Controls.Add((Lbl "  CHUNK SIZE" 16 82 100 14 $F.Tiny $c.Muted))
+$chunkCombo=Combo 120 78 160 28 @("1 Minute","2 Minutes","3 Minutes","5 Minutes","10 Minutes","15 Minutes","20 Minutes","30 Minutes")
 $chunkCombo.SelectedIndex=3
-$c1.Controls.Add($chunkCombo)
+$urlInner.Controls.Add($chunkCombo)
 
-$c1.Controls.Add((MakeLabel "QUALITY" 290 78 70 14 $F.Tiny $c.Muted))
-$qualCombo=MakeCombo 364 74 140 28 @("Best Quality","720p","480p","360p","Audio Only")
+$urlInner.Controls.Add((Lbl "  QUALITY" 310 82 80 14 $F.Tiny $c.Muted))
+$qualCombo=Combo 400 78 160 28 @("Best Quality","720p HD","480p","360p","Audio Only")
 $qualCombo.SelectedIndex=0
-$c1.Controls.Add($qualCombo)
-$pgDL.Controls.Add($c1)
+$urlInner.Controls.Add($qualCombo)
 
-# Buttons row
-$btnFetch=MakeButton "  Fetch Video Info" 20 208 190 40
-$btnStart=MakeButton "  Start Download" 220 208 180 40 $c.White ([System.Drawing.Color]::FromArgb(34,120,60))
+# ── BUTTON ROW ───────────────────────────────────────────────
+$btnFetch=Btn "  Fetch Info" 28 238 160 42 $c.White $c.Accent $F.MdBold
+$btnFetch.FlatAppearance.MouseOverBackColor=$c.AccentDk
+$pgDL.Controls.Add($btnFetch)
+
+$btnStart=Btn "  Start Download" 200 238 180 42 $c.White $c.Green $F.MdBold
+$btnStart.FlatAppearance.MouseOverBackColor=$c.GreenDk
 $btnStart.Enabled=$false
-$pgDL.Controls.Add($btnFetch); $pgDL.Controls.Add($btnStart)
+$pgDL.Controls.Add($btnStart)
 
-# Card 2: Video info
-$c2=MakePanel 20 260 650 76 $c.Surface
-$c2.Visible=$false
-$vidTitleLbl=MakeLabel "..." 16 10 500 20 $F.Medium
-$vidMetaLbl=MakeLabel "Duration: -   |   Chunks: -   |   Size: ~-" 16 36 600 16 $F.Small $c.Muted
-$c2.Controls.Add($vidTitleLbl); $c2.Controls.Add($vidMetaLbl)
-$pgDL.Controls.Add($c2)
+# ── VIDEO INFO CARD ──────────────────────────────────────────
+$infoBorder,$infoInner=Card 28 294 700 72
+$infoBorder.Visible=$false
+$pgDL.Controls.Add($infoBorder)
 
-# Card 3: Progress
-$c3=MakePanel 20 348 650 230 $c.Surface
-$c3.Visible=$false
+$vidTitleLbl=Lbl "..." 16 12 580 20 $F.MdBold $c.FG
+$infoInner.Controls.Add($vidTitleLbl)
+$vidMetaLbl=Lbl "Duration: -   |   Chunks: -   |   Est. Size: -" 16 36 660 18 $F.Small $c.Muted
+$infoInner.Controls.Add($vidMetaLbl)
 
-$c3.Controls.Add((MakeLabel "PROGRESS" 16 12 200 14 $F.Tiny $c.Muted))
-$phaseLbl=MakeLabel "Tayar hai raha hai..." 16 32 400 18 $F.Normal $c.FG
-$pctLbl=MakeLabel "0%" 580 30 60 20 $F.SmBold $c.Accent
+# ── PROGRESS CARD ────────────────────────────────────────────
+$progBorder,$progInner=Card 28 294 700 280
+$progBorder.Visible=$false
+$pgDL.Controls.Add($progBorder)
+
+$progInner.Controls.Add((Lbl "  PROGRESS" 16 14 200 14 $F.Tiny $c.Muted))
+$phaseLbl=Lbl "Tayar ho raha hai..." 16 34 540 18 $F.Normal $c.FG
+$progInner.Controls.Add($phaseLbl)
+$pctLbl=Lbl "0%" 610 30 60 24 $F.Large $c.AccentLt
 $pctLbl.TextAlign=[System.Drawing.ContentAlignment]::MiddleRight
-$c3.Controls.Add($phaseLbl); $c3.Controls.Add($pctLbl)
+$progInner.Controls.Add($pctLbl)
 
-$progBar=New-Object System.Windows.Forms.ProgressBar
-$progBar.Location=New-Object System.Drawing.Point(16,56)
-$progBar.Size=New-Object System.Drawing.Size(618,8)
-$progBar.Style=[System.Windows.Forms.ProgressBarStyle]::Continuous
-$c3.Controls.Add($progBar)
+$progTrack=Pnl 16 58 646 6 $c.Surface3
+$progFill=Pnl 0 0 0 6 $c.Accent
+$progTrack.Controls.Add($progFill)
+$progInner.Controls.Add($progTrack)
 
-$c3.Controls.Add((MakeLabel "LOG" 16 74 60 14 $F.Tiny $c.Muted))
+$progInner.Controls.Add((Lbl "  CONSOLE OUTPUT" 16 76 200 14 $F.Tiny $c.Muted))
 $logBox=New-Object System.Windows.Forms.RichTextBox
-$logBox.Location=New-Object System.Drawing.Point(16,94)
-$logBox.Size=New-Object System.Drawing.Size(618,122)
-$logBox.BackColor=[System.Drawing.Color]::FromArgb(9,9,13)
-$logBox.ForeColor=[System.Drawing.Color]::FromArgb(100,120,180)
-$logBox.Font=$F.Mono; $logBox.BorderStyle=[System.Windows.Forms.BorderStyle]::None
+$logBox.Location=New-Object System.Drawing.Point(16,96)
+$logBox.Size=New-Object System.Drawing.Size(646,160)
+$logBox.BackColor=[System.Drawing.Color]::FromArgb(8,8,12)
+$logBox.ForeColor=[System.Drawing.Color]::FromArgb(80,180,120)
+$logBox.Font=$F.Mono
+$logBox.BorderStyle=[System.Windows.Forms.BorderStyle]::None
 $logBox.ReadOnly=$true; $logBox.ScrollBars="Vertical"
-$c3.Controls.Add($logBox)
-$pgDL.Controls.Add($c3)
+$progInner.Controls.Add($logBox)
+
 $cont.Controls.Add($pgDL)
 
-# ════════════ PAGE: INTERVALS ════════════════════════════
-$pgIV=MakePanel 0 0 690 598 $c.BG
+# ════════════ PAGE: INTERVALS ═════════════════════════════════
+$pgIV=Pnl 0 0 760 613 $c.BG
 $pgIV.Visible=$false
+$pgIV.Controls.Add((Lbl "Interval Selector" 28 24 500 32 $F.Title $c.FG))
+$pgIV.Controls.Add((Lbl "Specific chunks chunno - sirf wahi download honge" 28 58 680 18 $F.Small $c.Muted))
+$pgIV.Controls.Add((Pnl 28 82 700 1 $c.Border))
 
-$pgIV.Controls.Add((MakeLabel "Interval Selector" 24 24 500 36 $F.Title))
-$pgIV.Controls.Add((MakeLabel "Video fetch hone ke baad specific intervals chunno - sirf wahi download honge" 24 60 640 18 $F.Small $c.Muted))
+$ivBorder,$ivInner=Card 28 96 700 490
+$pgIV.Controls.Add($ivBorder)
 
-$ivCard=MakePanel 20 88 650 480 $c.Surface
-$ivCard.Controls.Add((MakeLabel "AVAILABLE INTERVALS" 16 12 300 14 $F.Tiny $c.Muted))
+$ivInner.Controls.Add((Lbl "  SELECT INTERVALS" 16 14 300 14 $F.Tiny $c.Muted))
 
-$btnSelAll=MakeButton "Select All" 440 6 90 26 $c.FG $c.Surface3 $F.Small
-$btnSelNone=MakeButton "Clear" 538 6 80 26 $c.FG $c.Surface3 $F.Small
-$ivCard.Controls.Add($btnSelAll); $ivCard.Controls.Add($btnSelNone)
+$btnSelAll=Btn "Select All" 460 8 100 28 $c.FG2 $c.Surface3 $F.Small
+$btnSelAll.FlatAppearance.MouseOverBackColor=$c.Surface2
+$btnSelNone=Btn "Clear All" 568 8 100 28 $c.FG2 $c.Surface3 $F.Small
+$btnSelNone.FlatAppearance.MouseOverBackColor=$c.Surface2
+$ivInner.Controls.Add($btnSelAll); $ivInner.Controls.Add($btnSelNone)
 
 $ivChecklist=New-Object System.Windows.Forms.CheckedListBox
-$ivChecklist.Location=New-Object System.Drawing.Point(16,38)
-$ivChecklist.Size=New-Object System.Drawing.Size(618,370)
-$ivChecklist.BackColor=$c.Surface2; $ivChecklist.ForeColor=$c.FG
-$ivChecklist.Font=$F.Mono; $ivChecklist.BorderStyle=[System.Windows.Forms.BorderStyle]::None
+$ivChecklist.Location=New-Object System.Drawing.Point(16,40)
+$ivChecklist.Size=New-Object System.Drawing.Size(666,380)
+$ivChecklist.BackColor=$c.Surface2
+$ivChecklist.ForeColor=$c.FG
+$ivChecklist.Font=$F.Mono
+$ivChecklist.BorderStyle=[System.Windows.Forms.BorderStyle]::None
 $ivChecklist.CheckOnClick=$true
-$ivCard.Controls.Add($ivChecklist)
+$ivInner.Controls.Add($ivChecklist)
 
-$ivSelLbl=MakeLabel "0 intervals selected" 16 416 300 16 $F.Small $c.Muted
-$ivCard.Controls.Add($ivSelLbl)
-$btnDlSelected=MakeButton "  Download Selected" 420 410 210 34 $c.White $c.Accent $F.SmBold
+$ivSelLbl=Lbl "0 intervals selected" 16 428 300 20 $F.Small $c.Muted
+$ivInner.Controls.Add($ivSelLbl)
+$btnDlSelected=Btn "  Download Selected" 440 424 230 36 $c.White $c.Accent $F.SmBold
+$btnDlSelected.FlatAppearance.MouseOverBackColor=$c.AccentDk
 $btnDlSelected.Enabled=$false
-$ivCard.Controls.Add($btnDlSelected)
-$pgIV.Controls.Add($ivCard)
+$ivInner.Controls.Add($btnDlSelected)
+
 $cont.Controls.Add($pgIV)
 
-# ════════════ PAGE: HISTORY ══════════════════════════════
-$pgHist=MakePanel 0 0 690 598 $c.BG
+# ════════════ PAGE: HISTORY ═══════════════════════════════════
+$pgHist=Pnl 0 0 760 613 $c.BG
 $pgHist.Visible=$false
-$pgHist.Controls.Add((MakeLabel "Download History" 24 24 500 36 $F.Title))
-$pgHist.Controls.Add((MakeLabel "Is session mein download hue sab chunks" 24 60 640 18 $F.Small $c.Muted))
+$pgHist.Controls.Add((Lbl "Download History" 28 24 500 32 $F.Title $c.FG))
+$pgHist.Controls.Add((Lbl "Is session mein download kiye gaye sab chunks" 28 58 680 18 $F.Small $c.Muted))
+$pgHist.Controls.Add((Pnl 28 82 700 1 $c.Border))
 
-$histCard=MakePanel 20 88 650 480 $c.Surface
-$histCard.Controls.Add((MakeLabel "DOWNLOADED PARTS" 16 12 300 14 $F.Tiny $c.Muted))
-$histCountLbl=MakeLabel "0 files" 560 12 80 14 $F.Tiny $c.Muted
+$hstBorder,$hstInner=Card 28 96 700 490
+$pgHist.Controls.Add($hstBorder)
+
+$hstInner.Controls.Add((Lbl "  DOWNLOADED FILES" 16 14 300 14 $F.Tiny $c.Muted))
+$histCountLbl=Lbl "0 files" 580 12 90 16 $F.Tiny $c.Muted
 $histCountLbl.TextAlign=[System.Drawing.ContentAlignment]::MiddleRight
-$histCard.Controls.Add($histCountLbl)
+$hstInner.Controls.Add($histCountLbl)
 
 $histList=New-Object System.Windows.Forms.ListView
 $histList.Location=New-Object System.Drawing.Point(16,38)
-$histList.Size=New-Object System.Drawing.Size(618,390)
-$histList.BackColor=$c.Surface2; $histList.ForeColor=$c.FG
-$histList.Font=$F.Small; $histList.BorderStyle=[System.Windows.Forms.BorderStyle]::None
+$histList.Size=New-Object System.Drawing.Size(666,398)
+$histList.BackColor=$c.Surface2
+$histList.ForeColor=$c.FG
+$histList.Font=$F.Small
+$histList.BorderStyle=[System.Windows.Forms.BorderStyle]::None
 $histList.View=[System.Windows.Forms.View]::Details
-$histList.FullRowSelect=$true; $histList.GridLines=$false
+$histList.FullRowSelect=$true
+$histList.GridLines=$false
 $histList.HeaderStyle=[System.Windows.Forms.ColumnHeaderStyle]::Nonclickable
-[void]$histList.Columns.Add("Part", 60)
-[void]$histList.Columns.Add("Interval", 180)
-[void]$histList.Columns.Add("File Name", 240)
+[void]$histList.Columns.Add("#", 50)
+[void]$histList.Columns.Add("Interval", 200)
+[void]$histList.Columns.Add("File Name", 300)
 [void]$histList.Columns.Add("Size", 80)
-$histCard.Controls.Add($histList)
+$hstInner.Controls.Add($histList)
 
-$btnOpenFolder=MakeButton "  Open Folder" 16 436 160 34 $c.FG $c.Surface3 $F.SmBold
+$btnOpenFolder=Btn "  Open in Explorer" 16 444 180 36 $c.FG2 $c.Surface3 $F.SmBold
+$btnOpenFolder.FlatAppearance.MouseOverBackColor=$c.Surface2
 $btnOpenFolder.Visible=$false
-$histCard.Controls.Add($btnOpenFolder)
-$pgHist.Controls.Add($histCard)
+$hstInner.Controls.Add($btnOpenFolder)
+
 $cont.Controls.Add($pgHist)
 
-# ════════════ PAGE: ABOUT ════════════════════════════════
-$pgAbt=MakePanel 0 0 690 598 $c.BG
+# ════════════ PAGE: ABOUT ═════════════════════════════════════
+$pgAbt=Pnl 0 0 760 613 $c.BG
 $pgAbt.Visible=$false
-$pgAbt.Controls.Add((MakeLabel "About" 24 24 500 36 $F.Title))
-$pgAbt.Controls.Add((MakeLabel "YouTube Chunk Downloader v4.0 Pro" 24 60 500 18 $F.Small $c.Muted))
+$pgAbt.Controls.Add((Lbl "About" 28 24 400 32 $F.Title $c.FG))
+$pgAbt.Controls.Add((Lbl "YouTube Chunk Downloader v5.0 Pro" 28 58 500 18 $F.Small $c.Muted))
+$pgAbt.Controls.Add((Pnl 28 82 700 1 $c.Border))
 
-$aCard=MakePanel 20 88 650 350 $c.Surface
+$abtBorder,$abtInner=Card 28 96 700 460
+$pgAbt.Controls.Add($abtBorder)
+
+$abtInner.Controls.Add((Lbl "  HOW IT WORKS" 16 14 300 14 $F.Tiny $c.Muted))
+$abtInner.Controls.Add((Lbl "1. YouTube link paste karo" 32 38 600 22 $F.Normal $c.FG))
+$abtInner.Controls.Add((Lbl "2. Chunk size aur quality chunno" 32 64 600 22 $F.Normal $c.FG))
+$abtInner.Controls.Add((Lbl "3. Fetch Video Info click karo" 32 90 600 22 $F.Normal $c.FG))
+$abtInner.Controls.Add((Lbl "4. Start Download ya specific intervals chunno" 32 116 600 22 $F.Normal $c.FG))
+$abtInner.Controls.Add((Lbl "5. Files Documents\YouTube_Chunks mein save honge" 32 142 600 22 $F.Normal $c.FG))
+
+$abtInner.Controls.Add((Pnl 16 174 666 1 $c.Border))
+$abtInner.Controls.Add((Lbl "  FEATURES" 16 184 300 14 $F.Tiny $c.Muted))
+
 $feats=@(
-    "Real Windows desktop app - koi browser nahi",
-    "yt-dlp aur ffmpeg automatic install (pehli baar)",
-    "Real-time progress bar aur download log",
-    "Interval Selector - specific chunks chunno",
+    "Real Windows desktop app - koi browser ya internet nahi",
+    "yt-dlp aur ffmpeg automatic download (pehli baar sirf)",
+    "Real-time progress bar aur console log",
+    "Interval Selector - apni marzi ke chunks chunno",
     "1 minute se 30 minute tak chunk size",
     "Download History - sab files ek jagah",
-    "Folder directly kholo explorer mein",
-    "Professional dark UI - zero dependencies"
+    "Explorer mein folder directly kholo",
+    "Zero extra installation - sirf .bat run karo"
 )
-$aCard.Controls.Add((MakeLabel "FEATURES" 16 12 200 14 $F.Tiny $c.Muted))
 for($i=0;$i-lt$feats.Count;$i++){
-    $dot=MakeLabel "*" 16 (36+$i*34) 16 20 $F.Small $c.Accent
-    $fl=MakeLabel $feats[$i] 36 (36+$i*34) 590 20 $F.Normal $c.FG
-    $aCard.Controls.Add($dot); $aCard.Controls.Add($fl)
+    $dot=Lbl ">" 20 (208+$i*28) 16 20 $F.SmBold $c.Accent
+    $fl=Lbl $feats[$i] 40 (208+$i*28) 620 20 $F.Small $c.FG2
+    $abtInner.Controls.Add($dot); $abtInner.Controls.Add($fl)
 }
-$pgAbt.Controls.Add($aCard)
+
+$abtInner.Controls.Add((Pnl 16 440 666 1 $c.Border))
+$abtInner.Controls.Add((Lbl "  Powered by yt-dlp + ffmpeg  |  No tracking  |  Completely free" 16 448 666 16 $F.Tiny $c.Muted2))
+
+
 $cont.Controls.Add($pgAbt)
 
-# ═══════════ PAGE SWITCHING ══════════════════════════════
+# ════════════ PAGE SWITCHING ══════════════════════════════════
 $allPages=@($pgDL,$pgIV,$pgHist,$pgAbt)
 function Switch-Page($idx){
     for($i=0;$i-lt$allPages.Count;$i++){
         $allPages[$i].Visible=($i-eq$idx)
         if($i-eq$idx){
-            $navBtns[$i].BackColor=[System.Drawing.Color]::FromArgb(28,10,10)
-            $navBtns[$i].ForeColor=$c.Accent
+            $navBtns[$i].BackColor=[System.Drawing.Color]::FromArgb(20,20,36)
+            $navBtns[$i].ForeColor=$c.AccentLt
+            $navBtns[$i].FlatAppearance.BorderSize=0
         } else {
-            $navBtns[$i].BackColor=[System.Drawing.Color]::FromArgb(9,9,14)
+            $navBtns[$i].BackColor=$c.Nav
             $navBtns[$i].ForeColor=$c.Muted
         }
     }
@@ -303,7 +415,7 @@ for($i=0;$i-lt$navBtns.Count;$i++){
     $navBtns[$i].Add_Click({ Switch-Page $idx }.GetNewClosure())
 }
 
-# ═══════════ TOOL INSTALL ════════════════════════════════
+# ════════════ TOOL INSTALL ════════════════════════════════════
 function Download-File($url,$dest){
     $wc=New-Object System.Net.WebClient
     $wc.Headers.Add("User-Agent","Mozilla/5.0")
@@ -317,7 +429,7 @@ function Ensure-Tools($log){
         &$log "yt-dlp ready!"
     }
     if(-not(Test-Path $FFMPEG)){
-        &$log "ffmpeg download ho raha hai - 50MB - sirf ek baar..."
+        &$log "ffmpeg download ho raha hai (50MB, sirf ek baar)..."
         $zip="$TOOLS\ff.zip"
         Download-File "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip" $zip
         &$log "ffmpeg extract ho raha hai..."
@@ -331,28 +443,32 @@ function Ensure-Tools($log){
     }
 }
 
-# ═══════════ STATE ═══════════════════════════════════════
-$script:videoInfo   = $null
-$script:allIntervals= @()
-$script:dlChunks    = @()
-$script:folderPath  = ""
-$script:running     = $false
+# ════════════ STATE ═══════════════════════════════════════════
+$script:videoInfo    = $null
+$script:allIntervals = @()
+$script:folderPath   = ""
+$script:running      = $false
 
 function UI($action){ $form.Invoke([Action]$action) }
 
 function AddLog($msg){
     UI { $logBox.AppendText("> $msg`n"); $logBox.ScrollToCaret() }
 }
+
 function SetProg($pct,$label){
     UI {
-        $progBar.Value=[Math]::Min([Math]::Max($pct,0),100)
+        $safe=[Math]::Min([Math]::Max($pct,0),100)
+        $w=[int]($safe/100*646)
+        $progFill.Width=$w
         $pctLbl.Text="$pct%"
         $phaseLbl.Text=$label
+        $statusLbl.Text="  $label"
     }
 }
+
 function AddHistItem($idx,$interval,$fname,$sizeMB){
     UI {
-        $itemTxt="  " + $idx.ToString()
+        $itemTxt=" " + $idx.ToString()
         $item=New-Object System.Windows.Forms.ListViewItem -ArgumentList $itemTxt
         $item.SubItems.Add($interval)|Out-Null
         $item.SubItems.Add($fname)|Out-Null
@@ -363,7 +479,6 @@ function AddHistItem($idx,$interval,$fname,$sizeMB){
     }
 }
 
-# Build interval map from chunk info
 function Build-Intervals($duration,$chunkSec){
     $total=[Math]::Ceiling($duration/$chunkSec)
     $list=@()
@@ -372,7 +487,7 @@ function Build-Intervals($duration,$chunkSec){
         $e=[Math]::Min(($i+1)*$chunkSec,$duration)
         $sM=[int][Math]::Floor($s/60); $sS=[int]($s%60)
         $eM=[int][Math]::Floor($e/60); $eS=[int]($e%60)
-        $label="Part {0:D2}  >>  {1:D2}:{2:D2}  to  {3:D2}:{4:D2}" -f ($i+1),$sM,$sS,$eM,$eS
+        $label="Part {0:D2}  |  {1:D2}:{2:D2}  to  {3:D2}:{4:D2}" -f ($i+1),$sM,$sS,$eM,$eS
         $list+=@{Index=$i+1;Start=$s;End=$e;Label=$label;SM=$sM;SS=$sS;EM=$eM;ES=$eS}
     }
     return $list
@@ -387,17 +502,17 @@ function Download-Chunk($interval,$tmpFile,$dlDir){
     return @{Name=$fname;Path=$out;SizeMB=$sizeMB}
 }
 
-# ═══════════ FETCH VIDEO INFO ════════════════════════════
+# ════════════ FETCH VIDEO INFO ════════════════════════════════
 $btnFetch.Add_Click({
     if($script:running){ return }
     $url=$urlBox.Text.Trim()
     if($url-eq"https://www.youtube.com/watch?v=..."-or$url-eq""){
-        [System.Windows.Forms.MessageBox]::Show("URL dalna zaroori hai!","Khaali URL","OK","Warning")|Out-Null
+        [System.Windows.Forms.MessageBox]::Show("Pehle YouTube URL dalo!","URL Missing","OK","Warning")|Out-Null
         return
     }
     $script:running=$true
     $btnFetch.Enabled=$false; $btnStart.Enabled=$false
-    $c2.Visible=$false; $c3.Visible=$true
+    $infoBorder.Visible=$false; $progBorder.Visible=$true
     $logBox.Clear(); SetProg 0 "Video info le raha hoon..."
 
     $t=[System.Threading.Thread]::new({
@@ -413,39 +528,36 @@ $btnFetch.Add_Click({
             $chunkSec=$chunkMin*60
             $intervals=Build-Intervals $dur $chunkSec
             $script:allIntervals=$intervals
-
             $dM=[int][Math]::Floor($dur/60); $dS=[int]($dur%60)
             $estMB=[Math]::Round($dur/60*8,0)
 
             UI {
                 $vidTitleLbl.Text=$info.title
-                $vidMetaLbl.Text="Duration: ${dM}m ${dS}s   |   Chunks: $($intervals.Count)   |   Est. Size: approx ${estMB} MB"
-                $c2.Visible=$true
+                $vidMetaLbl.Text="Duration: ${dM}m ${dS}s   |   Chunks: $($intervals.Count)   |   Est. Size: ~${estMB} MB"
+                $infoBorder.Visible=$true
+                $progBorder.Visible=$true
                 $btnStart.Enabled=$true
                 $btnDlSelected.Enabled=$true
-
-                # Populate interval checklist
                 $ivChecklist.Items.Clear()
                 foreach($iv in $intervals){
                     $ivChecklist.Items.Add($iv.Label,$true)|Out-Null
                 }
                 $ivSelLbl.Text="$($intervals.Count) intervals selected"
             }
-            SetProg 100 "Video info ready!"
+            SetProg 100 "Video info ready - download shuru karo!"
             AddLog "Title: $($info.title)"
-            AddLog "Duration: ${dM}m ${dS}s - $($intervals.Count) chunks of ${chunkMin}min"
+            AddLog "Duration: ${dM}m ${dS}s  |  $($intervals.Count) chunks of ${chunkMin}min"
         } catch {
             AddLog "Error: $_"
             SetProg 0 "Error hua!"
         } finally {
             $script:running=$false
-            UI { $btnFetch.Enabled=$true }
+            UI { $btnFetch.Enabled=$true; $statusLbl.Text="  Ready" }
         }
     })
     $t.IsBackground=$true; $t.Start()
 })
 
-# Update checklist count
 $ivChecklist.Add_ItemCheck({
     Start-Sleep -Milliseconds 50
     UI { $ivSelLbl.Text="$($ivChecklist.CheckedItems.Count) intervals selected" }
@@ -460,17 +572,17 @@ $btnSelNone.Add_Click({
     $ivSelLbl.Text="0 intervals selected"
 })
 
-# ═══════════ CORE DOWNLOAD FUNCTION ══════════════════════
+# ════════════ DOWNLOAD FUNCTION ═══════════════════════════════
 function Start-DownloadJob($selectedIndices){
     if($script:running){ return }
     if(-not $script:videoInfo){
-        [System.Windows.Forms.MessageBox]::Show("Pehle 'Fetch Video Info' click karo!","Info nahi hai","OK","Warning")|Out-Null
+        [System.Windows.Forms.MessageBox]::Show("Pehle 'Fetch Info' click karo!","Info nahi hai","OK","Warning")|Out-Null
         return
     }
     $script:running=$true
     $btnStart.Enabled=$false; $btnFetch.Enabled=$false; $btnDlSelected.Enabled=$false
     Switch-Page 0
-    $c3.Visible=$true; $logBox.Clear(); SetProg 0 "Shuru ho raha hai..."
+    $progBorder.Visible=$true; $logBox.Clear(); SetProg 0 "Shuru ho raha hai..."
 
     $capturedInfo=$script:videoInfo
     $capturedIntervals=$script:allIntervals
@@ -491,17 +603,23 @@ function Start-DownloadJob($selectedIndices){
             New-Item -ItemType Directory -Force -Path $dlDir|Out-Null
             $script:folderPath=$dlDir
 
-            $fmtMap=@{0="bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best";1="bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]/best";2="bestvideo[height<=480][ext=mp4]+bestaudio[ext=m4a]/best[height<=480][ext=mp4]/best";3="bestvideo[height<=360][ext=mp4]+bestaudio[ext=m4a]/best[height<=360][ext=mp4]/best";4="bestaudio[ext=m4a]/bestaudio"}
+            $fmtMap=@{
+                0="bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best"
+                1="bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]/best"
+                2="bestvideo[height<=480][ext=mp4]+bestaudio[ext=m4a]/best[height<=480][ext=mp4]/best"
+                3="bestvideo[height<=360][ext=mp4]+bestaudio[ext=m4a]/best[height<=360][ext=mp4]/best"
+                4="bestaudio[ext=m4a]/bestaudio"
+            }
             $fmt=$fmtMap[$capturedQual]
 
             SetProg 5 "Video download ho rahi hai..."
             AddLog "Full video download ho rahi hai..."
             $tmpFile="$dlDir\_temp_full.mp4"
             &$YTDLP -f $fmt --merge-output-format mp4 -o $tmpFile --no-playlist --newline $url 2>&1 | ForEach-Object {
-                $line = "$_"
+                $line="$_"
                 if($line -match "(\d+\.?\d*)%"){
-                    $pct = [int]([double]$Matches[1] / 2)
-                    SetProg $pct "Download: $($Matches[1])%"
+                    $pct=[int]([double]$Matches[1]/2)
+                    SetProg $pct "Downloading: $($Matches[1])%"
                 }
             }
 
@@ -509,30 +627,34 @@ function Start-DownloadJob($selectedIndices){
                 AddLog "Download fail hua!"; SetProg 0 "Error!"; return
             }
 
-            # Filter intervals to download
-            $toDownload=if($capturedSelected){ $capturedIntervals|Where-Object{$capturedSelected -contains ($_.Index-1)} }else{ $capturedIntervals }
+            $toDownload=if($capturedSelected){
+                $capturedIntervals|Where-Object{$capturedSelected -contains ($_.Index-1)}
+            } else {
+                $capturedIntervals
+            }
             $tot=$toDownload.Count
             AddLog "$tot chunks cut honge..."
             SetProg 50 "Chunks ban rahe hain..."
 
             $done=0
             foreach($iv in $toDownload){
-                AddLog "Part $($iv.Index): $($iv.Label.Trim())..."
+                AddLog "Part $($iv.Index): cutting..."
                 $r=Download-Chunk $iv $tmpFile $dlDir
                 $done++
                 $pct=50+[int]($done/$tot*50)
-                SetProg $pct "Part $done/$tot - $($iv.Label.Trim())"
+                SetProg $pct "Part $done of $tot complete"
                 if(Test-Path $r.Path){
                     $ivLabel=("{0:D2}:{1:D2}" -f $iv.SM,$iv.SS) + " to " + ("{0:D2}:{1:D2}" -f $iv.EM,$iv.ES)
                     AddHistItem $iv.Index $ivLabel $r.Name $r.SizeMB
-                    AddLog "  OK - $($r.SizeMB) MB"
+                    AddLog "  OK: $($r.Name) ($($r.SizeMB) MB)"
                 }
             }
 
             Remove-Item $tmpFile -Force -ErrorAction SilentlyContinue
-            SetProg 100 "Tayar! $tot chunks complete."
-            AddLog "Sab chunks ban gaye! Folder: $dlDir"
-            UI { $btnOpenFolder.Visible=$true }
+            SetProg 100 "Complete! $tot chunks ready."
+            AddLog "Sab chunks ban gaye!"
+            AddLog "Folder: $dlDir"
+            UI { $btnOpenFolder.Visible=$true; $statusLbl.Text="  Complete - $tot chunks downloaded" }
         } catch {
             AddLog "Error: $_"; SetProg 0 "Error hua!"
         } finally {
@@ -543,23 +665,20 @@ function Start-DownloadJob($selectedIndices){
     $t.IsBackground=$true; $t.Start()
 }
 
-# Start all button
 $btnStart.Add_Click({ Start-DownloadJob $null })
 
-# Download selected intervals
 $btnDlSelected.Add_Click({
     $sel=@()
     for($i=0;$i-lt$ivChecklist.Items.Count;$i++){
         if($ivChecklist.GetItemChecked($i)){ $sel+=$i }
     }
-    if($sel.Count-eq0){
+    if($sel.Count -eq 0){
         [System.Windows.Forms.MessageBox]::Show("Kam az kam ek interval select karo!","Koi selection nahi","OK","Warning")|Out-Null
         return
     }
     Start-DownloadJob $sel
 })
 
-# History folder button
 $btnOpenFolder.Add_Click({
     if($script:folderPath){ Start-Process explorer $script:folderPath }
 })
@@ -572,8 +691,5 @@ $histList.Add_DoubleClick({
         if(Test-Path $fp){ Start-Process $fp }
     }
 })
-
-# Form resize
-$form.Add_Resize({ $bar.Width=$form.Width })
 
 [System.Windows.Forms.Application]::Run($form)
